@@ -3,7 +3,7 @@ from __future__ import annotations
 import streamlit as st
 from backend.application.dto import VariableDTO
 from backend.domain.services.input_validation import NONNEGATIVE, POSITIVE
-from backend.domain.device_tiers import DEVICE_TIERS, PURCHASE_PRICE_NAMES, TIER_COUNT
+from backend.domain.device_tiers import DEVICE_TIERS, PURCHASE_PRICE_NAMES, TIER_COUNT, TIER_SELECTION_NAMES
 
 LABELS = {
     'budget_training':'Treinamento', 'budget_update':'Tecnologia e P&D',
@@ -15,7 +15,7 @@ LABELS = {
 }
 DECISION_HELP = {
     "Alfa": "Fração da base de equipamentos que apresenta falhas no mês. Quanto maior, maior a demanda potencial.",
-    "Beta_1": "Quanto a captação reage ao preço do reparo em relação ao de um equipamento novo.",
+    "Beta_1": "Quanto a captação reage à proporção entre o preço médio do reparo e o preço médio de compra do portfólio.",
     "Cap": "Teto mensal de reparos, mesmo quando há equipe, peças e pedidos para atender mais.",
     "Carga_Tributaria": "Percentual da receita bruta descontado como tributos no ciclo.",
     "Cp": "Custo base por peça em reais, antes da correção pela inflação do ciclo.",
@@ -31,7 +31,7 @@ DECISION_HELP = {
 FRACTIONS = {'Carga_Tributaria','Margem_Alvo','Taxa_Reinvestimento','Alfa','Inovacao_Fabricantes','Inflacao','Juros_Base'}
 COUNTS = {'Numero_Tecnicos','Nc','Prazo','Estoque_Alvo','Estoque_Inicial','Base_Instalada_Inicial'}
 OPENING = {'Simular_Abertura','Estoque_Inicial','Base_Instalada_Inicial','Custos_Legalizacao','Maquinas_Equipamentos','Recursos_Tecnologicos','Infra_Reforma','Marketing_Abertura','Mobiliario','Caixa_Reserva','Emprestimo','Prazo','Juros_Base'}
-MARKET = PURCHASE_PRICE_NAMES | {TIER_COUNT,'Inflacao','Nc','Alfa','Beta_1','Carga_Tributaria','Inovacao_Fabricantes','Influencia_Avaliacoes_Online'}
+MARKET = PURCHASE_PRICE_NAMES | TIER_SELECTION_NAMES | {TIER_COUNT,'Inflacao','Nc','Alfa','Beta_1','Carga_Tributaria','Inovacao_Fabricantes','Influencia_Avaliacoes_Online'}
 
 def group_for(name: str) -> str:
     if name in OPENING: return 'Abertura e financiamento'
