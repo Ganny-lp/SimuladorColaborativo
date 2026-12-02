@@ -19,7 +19,7 @@ SOURCE_HINTS = {
     "Carga_Tributaria": "Resolução CGSN 140 / Anexo III e RBT12 do cenário",
     "Nc": "Estabelecimentos da Receita Federal por município e CNAE",
     "Alfa": "Histórico local de falhas e exposição em equipamento-mês",
-    "Beta_1": "Histórico local de captação por faixa, preços e concorrentes",
+    "Beta_1": "Histórico local de captação por portfólio, preços médios e concorrentes",
     "Influencia_Avaliacoes_Online": "Histórico local de reputação, satisfação e marketing",
     "Inovacao_Fabricantes": "Estoque, demanda e disponibilidade de peças",
     "Inflacao": "BCB / SGS 433",

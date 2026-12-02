@@ -3,7 +3,7 @@ from dataclasses import dataclass
 
 # Mude APP_VERSION sempre que alterar equações/estado inicial: sessões abertas antes
 # do deploy (que ainda guardam o estado antigo) são recarregadas.
-APP_VERSION = "2026-12-02-equipment-tiers"
+APP_VERSION = "2026-12-02-portfolio-pricing"
 
 PAGE_TITLE = "LUMINA · Simulador de Laços Causais · PUB USP"
 PRICE_VARIABLE = "Pt"

@@ -159,12 +159,13 @@ hr{border-color:var(--border) !important;}
 [data-testid="stNumberInput"] input {min-height:38px;font-variant-numeric:tabular-nums;}
 [data-testid="stExpander"] {border-radius:var(--r-md);overflow:hidden;}
 .st-key-pricing-decision {padding:.85rem 1rem;border:1px solid var(--border);border-radius:var(--r-md);background:var(--surface);}
-[data-testid="stMarkdownContainer"] .price-comparison {width:100%;margin:0;font-size:.85rem;font-variant-numeric:tabular-nums;}
-.price-comparison th,.price-comparison td {padding:.3rem .45rem;}
-.price-comparison td:nth-child(2) {white-space:nowrap;}
-.price-ratio-value {display:inline-block;min-width:5.5ch;margin-right:.4rem;}
-.price-ratio-track {display:inline-block;vertical-align:middle;width:clamp(2.2rem,10vw,7rem);height:.33rem;border-radius:1rem;background:var(--border);overflow:hidden;}
-.price-ratio-track span {display:block;height:100%;background:var(--usp-blue-light);}
+.portfolio-pricing {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem 1rem;font-variant-numeric:tabular-nums;}
+.portfolio-pricing > div:not(.price-ratio-track) {display:flex;flex-direction:column;gap:.15rem;}
+.portfolio-pricing div > span {font-size:.83rem;color:var(--text2);}
+.portfolio-pricing strong {font-size:1.2rem;line-height:1.25;overflow-wrap:anywhere;}
+.price-ratio-track {grid-column:1/-1;position:relative;height:.38rem;border-radius:1rem;background:var(--border);}
+.price-ratio-track > span {display:block;height:100%;border-radius:inherit;background:var(--usp-blue-light);}
+.price-ratio-track > i {position:absolute;top:-.12rem;bottom:-.12rem;width:2px;transform:translateX(-100%);background:var(--muted,var(--text2));}
 .budget-track {display:flex;height:.6rem;overflow:hidden;border-radius:1rem;background:var(--inset);}
 .budget-track span {height:100%;display:block;}
 @media(max-width:640px){
@@ -173,7 +174,6 @@ hr{border-color:var(--border) !important;}
   .st-key-operating-inputs [data-testid="stHorizontalBlock"] > [data-testid="stColumn"],
   .st-key-device-tiers [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {min-width:0;flex:1 1 42%;}
   .st-key-pricing-decision {padding:.65rem;}
-  .price-ratio-track {display:block;margin-top:.2rem;}
 }
 
 /* LUMINA laboratory: institutional color, editorial rhythm, native controls. */

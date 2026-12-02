@@ -31,7 +31,7 @@ Para executar sem ferramentas de desenvolvimento, instale `requirements.txt`. `s
 
 Os **reparos concluídos (Qt)** representam serviços equivalentes e podem ser fracionários. A tabela de evolução mostra o volume, o preço, as receitas bruta e líquida, os custos, o resultado, o fluxo de caixa e a inflação de cada ciclo realizado. A captação é uma fração calculada de novos pedidos.
 
-**Preço médio praticado (Pt)** é o valor médio de reparo definido pelo gestor. Marque até a faixa que a assistência atende. A seleção é cumulativa, da entrada ao corporativo. A régua mostra a compra média de um aparelho novo e a proporção desse valor representada pelo reparo em cada faixa. A captação reage continuamente a essa proporção. A fila, as peças e a capacidade também limitam o volume concluído.
+**Preço médio praticado (Pt)** é o valor médio de reparo definido pelo gestor. Marque qualquer combinação de faixas atendidas. Cada faixa marcada tem o mesmo peso na compra média do portfólio. A régua mostra essa média e a proporção que o reparo representa sobre ela. A captação reage continuamente a essa proporção. A fila, as peças e a capacidade também limitam o volume concluído.
 
 ### Abertura, caixa e resultado
 
@@ -119,7 +119,7 @@ Em **Inflação, fontes e calibração**, consulte o IPCA e aplique o valor ao p
 | Nc | Recorte completo do arquivo Estabelecimentos, [layout RFB](https://www.gov.br/receitafederal/dados/cnpj-metadados.pdf) | Filtra ativos, UF, código municipal Receita e CNAE principal; deduplica CNPJ e permite excluir a própria empresa. Não cobre informalidade nem CNAE secundário. |
 | Compra média por faixa | Média de cotações de aparelhos novos comparáveis na faixa escolhida | Exige amostra datada e origem. |
 | Alfa | Falhas / equipamento-mês observado | Não confundir fracasso de um reparo com falha na população de equipamentos. |
-| Beta | Ajuste da própria equação de captação com no mínimo três observações e variação de preço | Exige a fração captada da demanda potencial em cada faixa, antes de aplicar o limite de capacidade. |
+| Beta | Ajuste da própria equação de captação com no mínimo três observações e variação de preço | Exige a fração captada da demanda potencial e o preço médio de compra para o mesmo portfólio, antes de aplicar o limite de capacidade. |
 | Influência de avaliações | Ajuste da equação de reputação, com satisfação e marketing controlados | Exige escala de reputação compatível, no mínimo três meses não saturados. Não é uma elasticidade de receita por estrela do Google. |
 | Inovação | Inversão da equação de disponibilidade de peças | Proxy de obsolescência ajustada, não uma medição direta de lançamentos ou inovação dos fabricantes. |
 

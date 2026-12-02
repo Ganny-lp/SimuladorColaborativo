@@ -1,6 +1,6 @@
 """Constraints for editable decisions; arbitrary custom inputs may be signed."""
 import math
-from backend.domain.device_tiers import DEVICE_TIERS, PURCHASE_PRICE_NAMES, TIER_COUNT
+from backend.domain.device_tiers import DEVICE_TIERS, PURCHASE_PRICE_NAMES, TIER_COUNT, TIER_SELECTION_NAMES
 from backend.domain.entities.node import Node, NodeCategory
 from backend.domain.exceptions import InvalidModelError
 
@@ -16,6 +16,8 @@ def validate_input(node: Node, value: float) -> float:
         raise InvalidModelError("Escolha sim ou não para abertura.")
     if not math.isfinite(value):
         raise InvalidModelError('Informe um número finito.')
+    if node.name in TIER_SELECTION_NAMES and value not in (0, 1):
+        raise InvalidModelError("Marque ou desmarque a faixa de equipamento.")
     if node.name == TIER_COUNT and not 0 <= value <= len(DEVICE_TIERS):
         raise InvalidModelError(f'Informe de 0 a {len(DEVICE_TIERS)} faixas de equipamento.')
     if node.name in FRACTIONS and not 0 <= value <= 1:

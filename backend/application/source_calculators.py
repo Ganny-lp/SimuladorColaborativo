@@ -59,7 +59,7 @@ def estimate(name,content):
             if max(x)-min(x)<1e-6:raise ValueError('Sem variação de preços: Beta não é identificável.')
             value=sum(a*b for a,b in zip(x,y))/sum(a*a for a in x)
             if value<0:raise ValueError('Amostra incompatível com a sensibilidade não negativa do modelo.')
-            method='Mínimos quadrados sem intercepto: 1/(share*(1+Nc))-1 = Beta*(Pt/Pnovo), com captação observada por faixa; associação, não efeito causal'
+            method='Mínimos quadrados sem intercepto: 1/(share*(1+Nc))-1 = Beta*(Pt/Pnovo), com captação observada e preço médio de compra do mesmo portfólio; associação, não efeito causal'
         elif name=='Influencia_Avaliacoes_Online':
             x=[];y=[]
             if len(rows)<3:raise ValueError('Coeficiente requer pelo menos 3 meses não saturados.')

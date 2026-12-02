@@ -49,7 +49,7 @@ def render_source_tools(snapshot,calibration):
             if kind in PURCHASE_PRICE_NAMES:
                 st.caption("Use cotações comparáveis de aparelhos novos da faixa. O cálculo retorna a média da amostra.")
             elif kind == "Beta_1":
-                st.caption("Informe a captação dentro de cada faixa, com o preço de reparo, de reposição e os concorrentes.")
+                st.caption("Para cada observação, use a captação, o preço de reparo e o preço médio de compra do mesmo portfólio, junto da contagem de concorrentes.")
             elif kind == "Inovacao_Fabricantes":
                 st.caption("A amostra estima a obsolescência de peças pela disponibilidade observada.")
             st.code(SCHEMAS[kind], language=None)

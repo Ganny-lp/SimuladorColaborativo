@@ -75,8 +75,8 @@
     "St": {
       "cat": "Equação",
       "val": 0,
-      "expr": "(MAX(0,MIN(1,Faixas_Atendidas))/(1+Beta_1*Preco_Percebido_Entrada)+MAX(0,MIN(1,Faixas_Atendidas-1))/(1+Beta_1*Preco_Percebido_Intermediario)+MAX(0,MIN(1,Faixas_Atendidas-2))/(1+Beta_1*Preco_Percebido_Avancado)+MAX(0,MIN(1,Faixas_Atendidas-3))/(1+Beta_1*Preco_Percebido_Corporativo))/((1+Nc)*MAX(1,Faixas_Atendidas))",
-      "desc": "Média da captação nas faixas atendidas, com pesos iguais. Cada faixa reage à sua própria proporção reparo/reposição e à concorrência.",
+      "expr": "MIN(1,Faixas_Atendidas)/((1+Nc)*(1+Beta_1*Preco_Percebido))",
+      "desc": "Fração captada em função da concorrência e do preço percebido do portfólio. Sem faixas selecionadas, a captação é zero.",
       "x": 385.17352468833315,
       "y": 218.76255185366676
     },
@@ -108,7 +108,7 @@
       "cat": "Input",
       "val": 2,
       "expr": "",
-      "desc": "Sensibilidade da captação ao preço do reparo em relação ao preço de reposição da faixa.",
+      "desc": "Sensibilidade da captação ao preço médio do reparo em relação ao preço médio de compra do portfólio.",
       "x": 209.28858691273328,
       "y": 166.82647531166683
     },
@@ -395,8 +395,8 @@
     "Preco_Percebido": {
       "cat": "Equação",
       "val": 0,
-      "expr": "(MAX(0,MIN(1,Faixas_Atendidas))*Preco_Percebido_Entrada+MAX(0,MIN(1,Faixas_Atendidas-1))*Preco_Percebido_Intermediario+MAX(0,MIN(1,Faixas_Atendidas-2))*Preco_Percebido_Avancado+MAX(0,MIN(1,Faixas_Atendidas-3))*Preco_Percebido_Corporativo)/MAX(1,Faixas_Atendidas)",
-      "desc": "Média das razões entre preço médio de reparo e preço de reposição nas faixas atendidas, com pesos iguais.",
+      "expr": "Pt*MIN(1,Faixas_Atendidas)/MAX(0.01,Preco_Medio_Compra)",
+      "desc": "Preço médio de reparo como proporção do preço médio de compra do portfólio selecionado.",
       "x": 300,
       "y": 20
     },
@@ -745,10 +745,10 @@
       "y": 300
     },
     "Faixas_Atendidas": {
-      "cat": "Input",
+      "cat": "Equação",
       "val": 1,
-      "expr": "",
-      "desc": "Número de faixas cumulativas atendidas, em ordem de entrada a corporativo (0 a 4).",
+      "expr": "Atende_Entrada+Atende_Intermediario+Atende_Avancado+Atende_Corporativo",
+      "desc": "Número de faixas selecionadas no portfólio.",
       "x": 2290,
       "y": 1040
     },
@@ -831,6 +831,46 @@
       "desc": "Preço médio do reparo como proporção do preço de reposição na categoria corporativo.",
       "x": 2650,
       "y": 1500
+    },
+    "Preco_Medio_Compra": {
+      "cat": "Equação",
+      "val": 0,
+      "expr": "(Atende_Entrada*Preco_Novo_Corrigido+Atende_Intermediario*Preco_Corrigido_Intermediario+Atende_Avancado*Preco_Corrigido_Avancado+Atende_Corporativo*Preco_Corrigido_Corporativo)/MAX(1,Faixas_Atendidas)",
+      "desc": "Média dos preços de compra corrigidos pela inflação do ciclo, com o mesmo peso para cada faixa selecionada.",
+      "x": 2460,
+      "y": 1020
+    },
+    "Atende_Entrada": {
+      "cat": "Input",
+      "val": 1,
+      "expr": "",
+      "desc": "Inclui a faixa Entrada no portfólio quando vale 1.",
+      "x": 1840,
+      "y": 900
+    },
+    "Atende_Intermediario": {
+      "cat": "Input",
+      "val": 0,
+      "expr": "",
+      "desc": "Inclui a faixa Intermediário no portfólio quando vale 1.",
+      "x": 2110,
+      "y": 900
+    },
+    "Atende_Avancado": {
+      "cat": "Input",
+      "val": 0,
+      "expr": "",
+      "desc": "Inclui a faixa Avançado no portfólio quando vale 1.",
+      "x": 2380,
+      "y": 900
+    },
+    "Atende_Corporativo": {
+      "cat": "Input",
+      "val": 0,
+      "expr": "",
+      "desc": "Inclui a faixa Corporativo no portfólio quando vale 1.",
+      "x": 2650,
+      "y": 900
     }
   },
   "links": [
@@ -1699,18 +1739,6 @@
       "desc": "Efeito local no ponto inicial. Limites podem neutralizar a relação."
     },
     {
-      "from": "Preco_Percebido_Entrada",
-      "to": "Preco_Percebido",
-      "sign": "+",
-      "desc": "Efeito local no ponto inicial. Limites podem neutralizar a relação."
-    },
-    {
-      "from": "Preco_Percebido_Entrada",
-      "to": "St",
-      "sign": "-",
-      "desc": "Efeito local no ponto inicial. Limites podem neutralizar a relação."
-    },
-    {
       "from": "Inflacao",
       "to": "Preco_Corrigido_Intermediario",
       "sign": "+",
@@ -1732,18 +1760,6 @@
       "from": "Pt",
       "to": "Preco_Percebido_Intermediario",
       "sign": "+",
-      "desc": "Efeito local no ponto inicial. Limites podem neutralizar a relação."
-    },
-    {
-      "from": "Preco_Percebido_Intermediario",
-      "to": "Preco_Percebido",
-      "sign": "+",
-      "desc": "Efeito local no ponto inicial. Limites podem neutralizar a relação."
-    },
-    {
-      "from": "Preco_Percebido_Intermediario",
-      "to": "St",
-      "sign": "-",
       "desc": "Efeito local no ponto inicial. Limites podem neutralizar a relação."
     },
     {
@@ -1771,18 +1787,6 @@
       "desc": "Efeito local no ponto inicial. Limites podem neutralizar a relação."
     },
     {
-      "from": "Preco_Percebido_Avancado",
-      "to": "Preco_Percebido",
-      "sign": "+",
-      "desc": "Efeito local no ponto inicial. Limites podem neutralizar a relação."
-    },
-    {
-      "from": "Preco_Percebido_Avancado",
-      "to": "St",
-      "sign": "-",
-      "desc": "Efeito local no ponto inicial. Limites podem neutralizar a relação."
-    },
-    {
       "from": "Inflacao",
       "to": "Preco_Corrigido_Corporativo",
       "sign": "+",
@@ -1807,16 +1811,76 @@
       "desc": "Efeito local no ponto inicial. Limites podem neutralizar a relação."
     },
     {
-      "from": "Preco_Percebido_Corporativo",
-      "to": "Preco_Percebido",
+      "from": "Atende_Entrada",
+      "to": "Faixas_Atendidas",
       "sign": "+",
-      "desc": "Efeito local no ponto inicial. Limites podem neutralizar a relação."
+      "desc": "Selecionar a faixa aumenta em um o número de faixas atendidas."
     },
     {
-      "from": "Preco_Percebido_Corporativo",
+      "from": "Preco_Novo_Corrigido",
+      "to": "Preco_Medio_Compra",
+      "sign": "+",
+      "desc": "O preço de compra contribui para a média quando a faixa está selecionada."
+    },
+    {
+      "from": "Atende_Intermediario",
+      "to": "Faixas_Atendidas",
+      "sign": "+",
+      "desc": "Selecionar a faixa aumenta em um o número de faixas atendidas."
+    },
+    {
+      "from": "Preco_Corrigido_Intermediario",
+      "to": "Preco_Medio_Compra",
+      "sign": "+",
+      "desc": "O preço de compra contribui para a média quando a faixa está selecionada."
+    },
+    {
+      "from": "Atende_Avancado",
+      "to": "Faixas_Atendidas",
+      "sign": "+",
+      "desc": "Selecionar a faixa aumenta em um o número de faixas atendidas."
+    },
+    {
+      "from": "Preco_Corrigido_Avancado",
+      "to": "Preco_Medio_Compra",
+      "sign": "+",
+      "desc": "O preço de compra contribui para a média quando a faixa está selecionada."
+    },
+    {
+      "from": "Atende_Corporativo",
+      "to": "Faixas_Atendidas",
+      "sign": "+",
+      "desc": "Selecionar a faixa aumenta em um o número de faixas atendidas."
+    },
+    {
+      "from": "Preco_Corrigido_Corporativo",
+      "to": "Preco_Medio_Compra",
+      "sign": "+",
+      "desc": "O preço de compra contribui para a média quando a faixa está selecionada."
+    },
+    {
+      "from": "Pt",
+      "to": "Preco_Percebido",
+      "sign": "+",
+      "desc": "O preço médio do reparo é o numerador da razão."
+    },
+    {
+      "from": "Preco_Medio_Compra",
+      "to": "Preco_Percebido",
+      "sign": "-",
+      "desc": "O preço médio de compra é o denominador da razão."
+    },
+    {
+      "from": "Preco_Percebido",
       "to": "St",
       "sign": "-",
-      "desc": "Efeito local no ponto inicial. Limites podem neutralizar a relação."
+      "desc": "Quanto maior a proporção reparo/compra, menor a captação quando há sensibilidade ao preço."
+    },
+    {
+      "from": "Faixas_Atendidas",
+      "to": "St",
+      "sign": "+",
+      "desc": "O portfólio precisa ter ao menos uma faixa para captar novos pedidos."
     }
   ],
   "schema_version": 2,

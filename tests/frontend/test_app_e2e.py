@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 import requests
 from streamlit.testing.v1 import AppTest
-from backend.domain.device_tiers import DEVICE_TIERS, TIER_COUNT
+from backend.domain.device_tiers import DEVICE_TIERS, PORTFOLIO_PURCHASE_PRICE, TIER_COUNT
 from frontend.components.lab_experience import HYPOTHESIS_PRESETS
 
 APP = str(Path(__file__).resolve().parents[2] / "app.py")
@@ -75,18 +75,27 @@ def test_price_change_updates_model_and_restart_keeps_decision(app):
     assert next(n for n in app.number_input if n.label == 'Preço médio praticado (R$)').value == 200
 
 
-def test_equipment_checkboxes_update_cumulative_portfolio_and_price_feedback(app):
+def test_equipment_checkboxes_update_independent_portfolio_and_combined_price(app):
+    app.checkbox(key="device-tier-1").uncheck().run()
+    app.checkbox(key="device-tier-2").check().run()
+    assert [app.checkbox(key=f"device-tier-{i}").value for i in range(1, 5)] == [False, True, False, False]
+
     app.checkbox(key="device-tier-4").check().run()
-    assert all(app.checkbox(key=f"device-tier-{i}").value for i in range(1, 5))
-    assert app.session_state["lumina.simulation"].system.value_of(TIER_COUNT) == 4
-    app.number_input(key="mean_repair_price_number").set_value(2000.25).run()
-    table = next(m.value for m in app.markdown if '<table class="price-comparison">' in m.value)
-    assert "Corporativo" in table and "128,84%" in table
-    assert "Alto" not in table and "Baixo" not in table
+    assert [app.checkbox(key=f"device-tier-{i}").value for i in range(1, 5)] == [False, True, False, True]
+    app.number_input(key="decision_Inflacao_number").set_value(0.0).run()
+    app.number_input(key="mean_repair_price_number").set_value(1100.0).run()
+    system = app.session_state["lumina.simulation"].system
+    assert system.value_of(TIER_COUNT) == 2
+    assert system.value_of(PORTFOLIO_PURCHASE_PRICE) == 5500
+    comparison = next(m.value for m in app.markdown if '<section class="portfolio-pricing"' in m.value)
+    assert "R$ 5.500,00" in comparison and "20,00%" in comparison
 
     app.checkbox(key="device-tier-2").uncheck().run()
-    assert [app.checkbox(key=f"device-tier-{i}").value for i in range(1, 5)] == [True, False, False, False]
-    app.checkbox(key="device-tier-1").uncheck().run()
+    assert app.checkbox(key="device-tier-4").value
+    _button(app, "Avançar").click().run()
+    _button(app, "Reiniciar").click().run()
+    assert [app.checkbox(key=f"device-tier-{i}").value for i in range(1, 5)] == [False, False, False, True]
+    app.checkbox(key="device-tier-4").uncheck().run()
     assert app.session_state["lumina.simulation"].system.value_of("Demanda_Captada") == 0
     assert not app.exception
 
@@ -103,6 +112,8 @@ def test_tier_price_calibration_updates_feedback_and_preserves_completed_month(a
     simulation = app.session_state["lumina.simulation"]
     assert simulation.history[0] == before
     assert simulation.system.value_of(tier.purchase_price) == 3250.0
+    inflation = simulation.system.value_of("Inflacao")
+    assert simulation.system.value_of(PORTFOLIO_PURCHASE_PRICE) == pytest.approx((1500 + 3250) / 2 * (1 + inflation))
     assert simulation.system.extras["calibration"][tier.purchase_price]["source"] == "Cotações de dezembro, São Paulo"
     assert any("Valor e fonte salvos" in m.value for m in app.success)
 

@@ -76,20 +76,25 @@ def test_stable_team_can_sustain_repairs_without_inflation(migrated_system, engi
     assert migrated_system.value_of("Resultado_Mensal") >= first_result
 
 
-def test_perceived_price_for_selected_tiers_drives_capture_and_repair_volume(migrated_system, engine):
-    from backend.domain.device_tiers import DEVICE_TIERS, TIER_COUNT
+def test_portfolio_average_price_drives_capture_and_repair_volume(migrated_system, engine):
+    from backend.domain.device_tiers import DEVICE_TIERS, PORTFOLIO_PURCHASE_PRICE, TIER_COUNT
 
     system = migrated_system
+    entry, intermediate, advanced, corporate = DEVICE_TIERS
     system.set_value("Inflacao", 0)
-    system.set_value(TIER_COUNT, 2)
+    system.set_value(entry.selection, 0)
+    system.set_value(intermediate.selection, 1)
     system.set_value("Pt", 300)
     engine.recompute_derived(system)
+    assert system.value_of(PORTFOLIO_PURCHASE_PRICE) == pytest.approx(3000)
 
-    entry, intermediate, advanced, _ = DEVICE_TIERS
-    assert system.value_of(entry.perceived_price) == pytest.approx(.2)
-    assert system.value_of(intermediate.perceived_price) == pytest.approx(.1)
-    assert system.value_of("Preco_Percebido") == pytest.approx(.15)
-    expected_share = (1 / 1.4 + 1 / 1.2) / (2 * (1 + system.value_of("Nc")))
+    system.set_value(corporate.selection, 1)
+    engine.recompute_derived(system)
+    assert system.value_of(TIER_COUNT) == 2
+    assert system.value_of(PORTFOLIO_PURCHASE_PRICE) == pytest.approx(5500)
+    ratio = 300 / 5500
+    assert system.value_of("Preco_Percebido") == pytest.approx(ratio)
+    expected_share = 1 / ((1 + system.value_of("Nc")) * (1 + system.value_of("Beta_1") * ratio))
     assert system.value_of("St") == pytest.approx(expected_share)
 
     before = system.value_of("Demanda_Captada")
@@ -98,11 +103,14 @@ def test_perceived_price_for_selected_tiers_drives_capture_and_repair_volume(mig
     engine.recompute_derived(system)
     assert system.value_of("Demanda_Captada") == before
 
-    system.set_value("Pt", 3000)
+    system.set_value("Pt", 6000)
     engine.recompute_derived(system)
     assert system.value_of("Demanda_Captada") < before
     assert system.value_of("Qt") < repairs
 
-    system.set_value(TIER_COUNT, 0)
+    system.set_value(intermediate.selection, 0)
+    system.set_value(corporate.selection, 0)
     engine.recompute_derived(system)
+    assert system.value_of(PORTFOLIO_PURCHASE_PRICE) == 0
+    assert system.value_of("Preco_Percebido") == 0
     assert system.value_of("Demanda_Captada") == 0

@@ -1,7 +1,8 @@
 from __future__ import annotations
 
-from backend.domain.device_tiers import DEVICE_TIERS, TIER_COUNT
+from backend.domain.device_tiers import DEVICE_TIERS, PORTFOLIO_PURCHASE_PRICE, TIER_COUNT, TIER_SELECTION_NAMES
 from backend.domain.entities.causal_system import CausalSystem
+from backend.domain.entities.node import NodeCategory
 from backend.domain.services.simulation_engine import SimulationEngine
 
 # Compatibility fixes for independently authored models.
@@ -20,6 +21,17 @@ _PREVIOUS_PRICE_EXPRESSIONS = {
     "St": "1/((1+Nc)*(1+Beta_1*Preco_Percebido))",
     "Preco_Novo_Corrigido": "Preco_Equipamento_Novo*(1+Inflacao)",
 }
+
+
+def _cumulative_pricing_expressions() -> dict[str, str]:
+    remaining = [TIER_COUNT, *(f"{TIER_COUNT}-{index}" for index in range(1, len(DEVICE_TIERS)))]
+    active = [f"MAX(0,MIN(1,{count}))" for count in remaining]
+    weighted_ratios = "+".join(f"{flag}*{tier.perceived_price}" for flag, tier in zip(active, DEVICE_TIERS))
+    weighted_capture = "+".join(f"{flag}/(1+Beta_1*{tier.perceived_price})" for flag, tier in zip(active, DEVICE_TIERS))
+    return {
+        "Preco_Percebido": f"({weighted_ratios})/MAX(1,{TIER_COUNT})",
+        "St": f"({weighted_capture})/((1+Nc)*MAX(1,{TIER_COUNT}))",
+    }
 
 
 class ModelMigrator:
@@ -70,15 +82,16 @@ class ModelMigrator:
                     node.expression = updated.expression
                     node.description = updated.description
         self._add_device_tiers(system)
+        self._upgrade_cumulative_tiers(system)
         self._engine.reset_state(system)
         self._engine.recompute_derived(system)
         return system
 
     def _add_device_tiers(self, system: CausalSystem) -> None:
-        if self._template is None or not self._template.has_node(TIER_COUNT) or system.has_node(TIER_COUNT):
+        if self._template is None or not self._template.has_node(PORTFOLIO_PURCHASE_PRICE) or system.has_node(TIER_COUNT):
             return
         # Upgrade the shipped pricing formulas while preserving custom models.
-        tier_nodes = {TIER_COUNT}
+        tier_nodes = {TIER_COUNT, PORTFOLIO_PURCHASE_PRICE, *TIER_SELECTION_NAMES}
         for tier in DEVICE_TIERS:
             tier_nodes.update((tier.purchase_price, tier.adjusted_price, tier.perceived_price))
         entry = DEVICE_TIERS[0]
@@ -106,4 +119,49 @@ class ModelMigrator:
             ("Preco_Percebido", "St"),
         }
         system.links = [link for link in system.links if (link.source, link.target) not in obsolete]
-        system.links.extend(link for link in template.links if link.source in added or link.target in added)
+        existing = {(link.source, link.target) for link in system.links}
+        system.links.extend(
+            link for link in template.links
+            if (link.source, link.target) in obsolete or link.source in added or link.target in added
+            if (link.source, link.target) not in existing
+        )
+
+    def _upgrade_cumulative_tiers(self, system: CausalSystem) -> None:
+        if not self._template or not self._template.has_node(PORTFOLIO_PURCHASE_PRICE):
+            return
+        count = system.nodes.get(TIER_COUNT)
+        new_names = {PORTFOLIO_PURCHASE_PRICE, *TIER_SELECTION_NAMES}
+        required = {"Pt", "Beta_1", "Nc", "St", "Preco_Percebido", *(tier.adjusted_price for tier in DEVICE_TIERS)}
+        if count is None or count.category is not NodeCategory.INPUT:
+            return
+        if new_names & system.nodes.keys() or not required <= system.nodes.keys():
+            return
+
+        template = self._template.clone()
+        checked = int(count.value)
+        updated_count = template.node(TIER_COUNT)
+        count.category = updated_count.category
+        count.expression = updated_count.expression
+        count.description = updated_count.description
+        system.nodes[PORTFOLIO_PURCHASE_PRICE] = template.node(PORTFOLIO_PURCHASE_PRICE)
+        for index, tier in enumerate(DEVICE_TIERS):
+            node = template.node(tier.selection)
+            node.value = float(index < checked)
+            system.nodes[node.name] = node
+
+        updated = set()
+        for name, previous in _cumulative_pricing_expressions().items():
+            node = system.node(name)
+            if node.expression == previous:
+                node.expression = template.node(name).expression
+                node.description = template.node(name).description
+                updated.add(name)
+
+        ratios = {tier.perceived_price for tier in DEVICE_TIERS}
+        system.links = [link for link in system.links if link.source not in ratios or link.target not in updated]
+        existing = {(link.source, link.target) for link in system.links}
+        system.links.extend(
+            link for link in template.links
+            if link.source in new_names or link.target in new_names or link.target in updated
+            if (link.source, link.target) not in existing
+        )
