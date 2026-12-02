@@ -5,7 +5,7 @@ Cada ciclo representa um mês. As taxas são calculadas com os estoques do iníc
 | Questão da análise | Implementação |
 |---|---|
 | Inflação | Corrige peças, logística, equipamento novo, juros efetivos e satisfação. Não reaplica inflação duas vezes às mesmas peças. |
-| Preço praticado | Pt é uma decisão. Preco_Sugerido usa custo total, tributação, margem e volume; o retorno resultado → preço exige decisão do participante. Não se apresenta como laço automático. |
+| Preço médio praticado | Pt vale para o portfólio inteiro. O preço percebido de cada faixa é Pt dividido pelo preço médio de compra na faixa, corrigido pela inflação do ciclo. |
 | Reputação/fidelização | Satisfação → reputação → confiança → pedidos → fila → prazo → satisfação fecha o equilíbrio da sobrecarga. Satisfação → retorno/perda → base instalada → demanda também retorna pela fila. |
 | Crescimento e investimento | Receita → resultado → reinvestimento no mês seguinte → treinamento/tecnologia → capacidade/qualidade → satisfação → reputação → demanda. Reinvestimento só usa resultado positivo e caixa disponível. |
 | Estoque e fornecedor | Estoque → disponibilidade → prazo → satisfação → demanda → receita → caixa → reposição → estoque. Prazo do fornecedor limita reposição e aumenta espera. |
@@ -17,10 +17,10 @@ Cada ciclo representa um mês. As taxas são calculadas com os estoques do iníc
 | Entradas | Todo nó Input sem equação aparece na simulação, inclusive entradas novas criadas no diagrama. |
 | Rentabilidade | Acumula fluxo de caixa após desembolso inicial. Resultado mensal, margem e caixa são indicadores separados. |
 
-Os coeficientes comportamentais são hipóteses didáticas, não estimativas calibradas. A relação preço do reparo/equipamento novo representa a alternativa de substituir o equipamento. O preço novo não representa o serviço de outra empresa.
+A captação de cada faixa é calculada como `1 / ((1 + Nc) × (1 + Beta_1 × preço percebido))`. O modelo usa a média das captações das faixas selecionadas e multiplica pela demanda potencial. A hipótese inicial considera a demanda potencial fixa e pesos iguais entre as faixas atendidas. Com zero faixas, a captação de novos pedidos é zero e a fila existente ainda pode ser atendida. O preço médio de compra inicial por faixa é uma premissa editável, e pode ser calibrado com cotações locais.
 
 O financiamento entra no caixa inicial e suas prestações cessam no prazo. ROI mede fluxo acumulado em relação ao desembolso inicial; VPL, TIR e payback não são acrescentados nesta etapa, conforme o escopo da análise.
 
-Modelos antigos do simulador são migrados para a versão 2 ao carregar, preservando valores de entradas e posições dos nós existentes. Equações padrão são substituídas deliberadamente; equações de nós adicionais que dependiam do parâmetro removido precisam ser reformuladas. O modelo remoto só é publicado quando o participante altera uma entrada ou salva o diagrama.
+Modelos antigos do simulador são migrados para a versão 2 ao carregar, preservando valores de entradas e posições dos nós existentes. Equações padrão são substituídas deliberadamente; equações de nós adicionais que dependiam do parâmetro removido precisam ser reformuladas. A atualização de faixas parte do modelo padrão da versão 2. O valor de reposição já cadastrado e sua fonte passam a servir de referência para a faixa de entrada. O modelo remoto é publicado quando o participante altera uma entrada, registra uma calibração ou salva o diagrama.
 
 Na migração do payload antigo, a folha total é convertida em custo por técnico para evitar multiplicá-la novamente. Sinais das ligações do diagrama indicam efeito local no ponto inicial; saturações podem neutralizar relações.

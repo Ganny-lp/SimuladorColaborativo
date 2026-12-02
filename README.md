@@ -23,7 +23,7 @@ Para executar sem ferramentas de desenvolvimento, instale `requirements.txt`. `s
 
 | Etapa | Comportamento |
 |---|---|
-| Ciclo 0 | Preparação: receita, serviços concluídos e captação realizados são zero. Variáveis derivadas e preço sugerido são projeções. |
+| Ciclo 0 | Preparação: receita, serviços concluídos e captação realizados são zero. Pedidos captados e reparos do próximo mês aparecem como projeções. |
 | Avançar ciclo | Calcula o mês com os estados iniciais, aplica os estoques simultaneamente e registra um resultado imutável. |
 | Mudar decisão | Recalcula projeções para o próximo mês. Não altera o resultado do mês já concluído. |
 | Reiniciar | Reaplica a configuração inicial e limpa os resultados e o histórico. |
@@ -31,7 +31,7 @@ Para executar sem ferramentas de desenvolvimento, instale `requirements.txt`. `s
 
 Os **reparos concluídos (Qt)** representam serviços equivalentes e podem ser fracionários. A tabela de evolução mostra o volume, o preço, as receitas bruta e líquida, os custos, o resultado, o fluxo de caixa e a inflação de cada ciclo realizado. A captação é uma fração calculada de novos pedidos.
 
-Pt é o preço praticado, escolhido pelo participante. A sugestão de preço considera custos, volume e margem; não altera Pt automaticamente. Preço de equipamento novo representa a alternativa ao reparo, sem utilizar preços de outras assistências.
+**Preço médio praticado (Pt)** é o valor médio de reparo definido pelo gestor. Marque até a faixa que a assistência atende. A seleção é cumulativa, da entrada ao corporativo. A régua mostra a compra média de um aparelho novo e a proporção desse valor representada pelo reparo em cada faixa. A captação reage continuamente a essa proporção. A fila, as peças e a capacidade também limitam o volume concluído.
 
 ### Abertura, caixa e resultado
 
@@ -111,15 +111,15 @@ Nenhuma licença impede tecnicamente que um código público seja copiado. O Git
 
 ## Calculadoras de fontes e amostras
 
-No contexto de mercado, **Calcular a partir de fontes e amostras** oferece caminhos executáveis para os sete parâmetros restantes, sem aplicar amostras fictícias.
+Em **Inflação, fontes e calibração**, consulte o IPCA e aplique o valor ao próximo mês. Em **Premissas e fontes**, configure os valores do cenário e registre a fonte, a data e o método. Use **Calcular com dados** para vincular valores calculados com sua amostra.
 
 | Parâmetro | Fonte e operação | Limite |
 |---|---|---|
 | Carga tributária | [Resolução CGSN 140, arts. 21–22/Anexo III](https://normas.receita.fazenda.gov.br/sijut2consulta/link.action?idAto=92278), fórmula efetiva com RBT12 | Só cenário confirmado no Anexo III em 2026, RBT12 até R$ 3,6 milhões, sem exceções/ISS fora do DAS. Não substitui apuração fiscal. |
 | Nc | Recorte completo do arquivo Estabelecimentos, [layout RFB](https://www.gov.br/receitafederal/dados/cnpj-metadados.pdf) | Filtra ativos, UF, código municipal Receita e CNAE principal; deduplica CNPJ e permite excluir a própria empresa. Não cobre informalidade nem CNAE secundário. |
-| Preço de equipamento novo | Mediana de cotações novas de uma mesma especificação | Exige amostra datada e origem; não usa preços de concorrentes de reparo. |
+| Compra média por faixa | Média de cotações de aparelhos novos comparáveis na faixa escolhida | Exige amostra datada e origem. |
 | Alfa | Falhas / equipamento-mês observado | Não confundir fracasso de um reparo com falha na população de equipamentos. |
-| Beta | Ajuste da própria equação de captação com no mínimo três observações e variação de preço | Exige participação captada sobre demanda potencial, não quantidade concluída limitada por capacidade. Associação, sem identificação causal. |
+| Beta | Ajuste da própria equação de captação com no mínimo três observações e variação de preço | Exige a fração captada da demanda potencial em cada faixa, antes de aplicar o limite de capacidade. |
 | Influência de avaliações | Ajuste da equação de reputação, com satisfação e marketing controlados | Exige escala de reputação compatível, no mínimo três meses não saturados. Não é uma elasticidade de receita por estrela do Google. |
 | Inovação | Inversão da equação de disponibilidade de peças | Proxy de obsolescência ajustada, não uma medição direta de lançamentos ou inovação dos fabricantes. |
 

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from backend.domain.device_tiers import DEVICE_TIERS, TIER_COUNT
 from backend.domain.entities.causal_system import CausalSystem
 from backend.domain.services.simulation_engine import SimulationEngine
 
@@ -11,6 +12,13 @@ EXPRESSION_FIXES = {
 _PREVIOUS_TEAM_EXPRESSIONS = {
     "Nivel_Qualificacao_Tecnica": "MAX(0.3,MIN(1,Nivel_Qualificacao_Tecnica+(budget_training+Reinvestimento_Disponivel/3)/500000-0.01))-Nivel_Qualificacao_Tecnica",
     "Experiencia_Acumulada": "MAX(0.1,MIN(10,Experiencia_Acumulada+0.05-Rotatividade_Tecnicos*Experiencia_Acumulada))-Experiencia_Acumulada",
+}
+
+
+_PREVIOUS_PRICE_EXPRESSIONS = {
+    "Preco_Percebido": "Pt/MAX(1,Preco_Novo_Corrigido)",
+    "St": "1/((1+Nc)*(1+Beta_1*Preco_Percebido))",
+    "Preco_Novo_Corrigido": "Preco_Equipamento_Novo*(1+Inflacao)",
 }
 
 
@@ -61,6 +69,41 @@ class ModelMigrator:
                 if node and updated and node.is_state and node.expression == previous:
                     node.expression = updated.expression
                     node.description = updated.description
+        self._add_device_tiers(system)
         self._engine.reset_state(system)
         self._engine.recompute_derived(system)
         return system
+
+    def _add_device_tiers(self, system: CausalSystem) -> None:
+        if self._template is None or not self._template.has_node(TIER_COUNT) or system.has_node(TIER_COUNT):
+            return
+        # Upgrade the shipped pricing formulas while preserving custom models.
+        tier_nodes = {TIER_COUNT}
+        for tier in DEVICE_TIERS:
+            tier_nodes.update((tier.purchase_price, tier.adjusted_price, tier.perceived_price))
+        entry = DEVICE_TIERS[0]
+        added = tier_nodes - {entry.purchase_price, entry.adjusted_price}
+        required = {"Pt", "Beta_1", "Nc", "Inflacao", entry.purchase_price, *_PREVIOUS_PRICE_EXPRESSIONS}
+        if not required <= system.nodes.keys() or added & system.nodes.keys():
+            return
+        if any(system.node(name).expression != expr for name, expr in _PREVIOUS_PRICE_EXPRESSIONS.items()):
+            return
+
+        template = self._template.clone()
+        for name, node in template.nodes.items():
+            if name in added:
+                system.nodes[name] = node
+        for name in _PREVIOUS_PRICE_EXPRESSIONS:
+            node = system.node(name)
+            node.expression = template.node(name).expression
+            node.description = template.node(name).description
+        for name in ("Pt", entry.purchase_price):
+            system.node(name).description = template.node(name).description
+
+        obsolete = {
+            (entry.adjusted_price, "Preco_Percebido"),
+            ("Pt", "Preco_Percebido"),
+            ("Preco_Percebido", "St"),
+        }
+        system.links = [link for link in system.links if (link.source, link.target) not in obsolete]
+        system.links.extend(link for link in template.links if link.source in added or link.target in added)

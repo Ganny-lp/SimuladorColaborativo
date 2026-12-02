@@ -27,10 +27,9 @@ from frontend.components.cld_diagram import CldDiagram
 from frontend.components.cycle_charts import CycleCharts
 from frontend.components.kpi_cards import KpiCards
 from frontend.components.page_header import PageHeader
-from frontend.components.price_slider import PriceSlider
 from frontend.components.theme import Theme
 from frontend.components.variables_table import VariablesTable
-from frontend.config import APP_VERSION, PRICE_RULER_KEY, PRICE_SYNC_KEY, CloudCredentials
+from frontend.config import APP_VERSION, CloudCredentials
 from frontend.session.session_simulation_store import SessionStateSimulationStore
 from frontend.session.ui_state import UiState
 from frontend.views.diagram_tab import DiagramTab
@@ -75,7 +74,7 @@ def build_main_page(secrets: Any, session_state: MutableMapping) -> MainPage:
     tabs = [
         DiagramTab(CldDiagram(credentials), start, ui_state),
         SimulationTab(
-            KpiCards(), PriceSlider(PRICE_SYNC_KEY, PRICE_RULER_KEY), CycleCharts(),
+            KpiCards(), CycleCharts(),
             change_input, advance, restart, market_data, calibration,
         ),
         VariablesTab(VariablesTable(), ui_state),

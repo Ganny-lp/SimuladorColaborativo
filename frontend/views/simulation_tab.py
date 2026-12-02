@@ -13,12 +13,11 @@ from frontend.components.lab_experience import (
     current_hypothesis, render_hypothesis, render_intro, render_notebook, render_pulse,
 )
 from frontend.components.market_context import render_market_context
-from frontend.components.price_slider import PriceSlider
+from frontend.components.pricing_decision import render_pricing_decision
 from frontend.components.section import SectionHeader
 from frontend.config import PRICE_VARIABLE
 from frontend.components.decision_control import DecisionControl, group_for
 from frontend.views.tab import Tab
-from frontend.formatters import currency
 from backend.application.use_cases._base import SimulationError
 
 
@@ -28,7 +27,6 @@ class SimulationTab(Tab):
     def __init__(
         self,
         kpi_cards: KpiCards,
-        price_slider: PriceSlider,
         charts: CycleCharts,
         change_input: ChangeInputUseCase,
         advance_cycle: AdvanceCycleUseCase,
@@ -37,7 +35,6 @@ class SimulationTab(Tab):
         calibration=None,
     ) -> None:
         self._kpi_cards = kpi_cards
-        self._price_slider = price_slider
         self._charts = charts
         self._change_input = change_input
         self._advance_cycle = advance_cycle
@@ -56,8 +53,8 @@ class SimulationTab(Tab):
                 st.info("Preparação: nenhum mês foi simulado. Receita e serviços concluídos começam em zero.")
 
         self._section.render("Decisões", hint="Ajuste as variáveis de decisão e avance o ciclo para ver o efeito.")
-        self._render_decision_context(snapshot)
-        changed = self._render_price_decision(snapshot)
+        render_pulse(snapshot)
+        changed = render_pricing_decision(snapshot, self._apply_input)
         changed = self._render_other_decisions(snapshot) or changed
         if changed:
             # o snapshot foi tirado antes de aplicar a decisão: recarrega para os KPIs não ficarem defasados
@@ -71,21 +68,6 @@ class SimulationTab(Tab):
         self._section.render("Evolução", hint="Histórico dos ciclos já simulados.")
         self._charts.render(snapshot.history)
         render_notebook(snapshot)
-
-    def _render_decision_context(self, snapshot: SimulationSnapshot) -> None:
-        render_pulse(snapshot)
-        suggested = snapshot.variable("Preco_Sugerido")
-        if suggested:
-            st.caption(f"Preço sugerido por custos: {currency(suggested.value)} · projeção para planejar; não é recomendação de preço.")
-
-    # ── decisões ────────────────────────────────────────────────────────────
-    def _render_price_decision(self, snapshot: SimulationSnapshot) -> bool:
-        price = snapshot.variable(PRICE_VARIABLE)
-        if price is None:
-            return False
-        with keyed_container("lumina-card-price"):
-            chosen = self._price_slider.render(snapshot.price_scale, price.value)
-        return self._apply_input(PRICE_VARIABLE, chosen)
 
     def _render_other_decisions(self, snapshot: SimulationSnapshot) -> bool:
         changed = False
@@ -106,12 +88,13 @@ class SimulationTab(Tab):
         primary = {"Numero_Tecnicos", "Estoque_Alvo", "budget_training", "budget_update", "budget_infra", "budget_promo"}
         def render_members(members):
             nonlocal changed
-            for start in range(0,len(members),2):
-                for column,variable in zip(st.columns(2),members[start:start+2]):
+            for start in range(0, len(members), 3):
+                for column,variable in zip(st.columns(3), members[start:start + 3]):
                     with column:
                         chosen = self._decision_control.render(variable)
                     changed = self._apply_input(variable.name,chosen) or changed
-        render_members([v for v in variables if v.name in primary])
+        with keyed_container("operating-inputs"):
+            render_members([v for v in variables if v.name in primary])
         if opening and snapshot.cycle == 0:
             with st.expander("Preparar abertura e financiamento",expanded=True):
                 st.caption("Desembolso inicial e crédito ocorrem uma única vez no primeiro ciclo. As parcelas do empréstimo continuam até o prazo contratado.")
@@ -119,7 +102,8 @@ class SimulationTab(Tab):
         with st.expander("Ajustes operacionais avançados"):
             render_members([v for v in variables if v.name not in primary and group_for(v.name) not in {"Mercado e ambiente","Abertura e financiamento"}])
         from frontend.components.budget_summary import render_budget_summary
-        render_budget_summary(variables)
+        with st.expander("Distribuição do orçamento mensal"):
+            render_budget_summary(variables)
         return changed
 
     def _apply_input(self, name: str, value: float) -> bool:

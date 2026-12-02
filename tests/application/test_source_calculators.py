@@ -1,4 +1,5 @@
 import pytest
+from backend.domain.device_tiers import PURCHASE_PRICE_NAMES
 from backend.application.source_calculators import estimate,count_cnpj,tax_annex_iii
 
 @pytest.mark.parametrize('revenue,expected',[(0,.06),(180000,.06),(360000,.086),(720000,.1105),(1800000,.1402),(3600000,.1751)])
@@ -9,9 +10,13 @@ def test_tax_rejects_unsupported_case(revenue,reference):
     with pytest.raises(ValueError):tax_annex_iii(revenue,reference)
 
 
-def test_median_and_failures_are_different_measures():
-    v,_=estimate('Preco_Equipamento_Novo',b'specification,condition,price_brl\nLaptop X,new,1000\nLaptop X,new,2000\nLaptop X,new,9000\n')
-    assert v==2000
+@pytest.mark.parametrize('parameter',sorted(PURCHASE_PRICE_NAMES))
+def test_purchase_price_calibration_uses_the_mean(parameter):
+    v,_=estimate(parameter,b'specification,condition,price_brl\nLaptop X,new,1000\nLaptop X,new,2000\nLaptop X,new,9000\n')
+    assert v==4000
+
+
+def test_failures_calibration_uses_exposure():
     v,summary=estimate('Alfa',b'failures,device_months\n5,500\n2,200\n')
     assert v==pytest.approx(.01) and 'n=2' in summary and 'sha256=' in summary
 

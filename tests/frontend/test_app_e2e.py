@@ -3,7 +3,9 @@ import warnings
 from pathlib import Path
 
 import pytest
+import requests
 from streamlit.testing.v1 import AppTest
+from backend.domain.device_tiers import DEVICE_TIERS, TIER_COUNT
 from frontend.components.lab_experience import HYPOTHESIS_PRESETS
 
 APP = str(Path(__file__).resolve().parents[2] / "app.py")
@@ -22,7 +24,9 @@ def _button(app, text):
 
 def test_renders_without_errors(app):
     assert not app.exception
-    assert [t.label for t in app.tabs] == [":material/hub: Diagrama CLD", ":material/monitoring: Simulação", ":material/table_rows: Variáveis"]
+    assert [t.label for t in app.tabs if t.label.startswith(":material/")] == [
+        ":material/hub: Diagrama CLD", ":material/monitoring: Simulação", ":material/table_rows: Variáveis",
+    ]
     assert len(app.dataframe) == 2
 
 
@@ -46,14 +50,11 @@ def test_changing_a_decision_input_persists_in_session(app):
     assert not app.exception
 
 
-def test_fraction_scale_and_exact_entry_are_synchronized(app):
-    number = next(n for n in app.number_input if n.label == "Taxa Reinvestimento")
-    number.set_value(20.0).run()
+def test_fraction_input_edits_percentage(app):
+    app.number_input(key="decision_Taxa_Reinvestimento_number").set_value(20.0).run()
     assert not app.exception
-    slider = next(s for s in app.slider if s.label == "Escala · Taxa Reinvestimento")
-    assert slider.value == 20
-    slider.set_value(10.0).run()
-    assert next(n for n in app.number_input if n.label == "Taxa Reinvestimento").value == 10
+    system = app.session_state["lumina.simulation"].system
+    assert system.value_of("Taxa_Reinvestimento") == pytest.approx(.2)
 
 
 def test_opening_fields_are_opt_in_and_disappear_after_first_cycle(app):
@@ -66,25 +67,44 @@ def test_opening_fields_are_opt_in_and_disappear_after_first_cycle(app):
 
 
 def test_price_change_updates_model_and_restart_keeps_decision(app):
-    next(n for n in app.number_input if n.label == 'Preço praticado').set_value(200).run()
+    next(n for n in app.number_input if n.label == 'Preço médio praticado (R$)').set_value(200).run()
     assert not app.exception
     assert app.session_state['lumina.simulation'].system.value_of('Pt') == 200
     _button(app,'Avançar').click().run()
     _button(app,'Reiniciar').click().run()
-    assert next(n for n in app.number_input if n.label == 'Preço praticado').value == 200
+    assert next(n for n in app.number_input if n.label == 'Preço médio praticado (R$)').value == 200
 
 
-def test_price_scale_keeps_exact_value_when_next_cycle_changes_bounds(app):
-    key = "pt_hidden_sync_scale"
-    app.number_input(key="pt_hidden_sync_number").set_value(500.25).run()
-    _button(app, "Avançar").click().run()
-    original_maximum = app.slider(key=key).proto.max
-    _button(app, "Avançar").click().run()
+def test_equipment_checkboxes_update_cumulative_portfolio_and_price_feedback(app):
+    app.checkbox(key="device-tier-4").check().run()
+    assert all(app.checkbox(key=f"device-tier-{i}").value for i in range(1, 5))
+    assert app.session_state["lumina.simulation"].system.value_of(TIER_COUNT) == 4
+    app.number_input(key="mean_repair_price_number").set_value(2000.25).run()
+    table = next(m.value for m in app.markdown if '<table class="price-comparison">' in m.value)
+    assert "Corporativo" in table and "128,84%" in table
+    assert "Alto" not in table and "Baixo" not in table
+
+    app.checkbox(key="device-tier-2").uncheck().run()
+    assert [app.checkbox(key=f"device-tier-{i}").value for i in range(1, 5)] == [True, False, False, False]
+    app.checkbox(key="device-tier-1").uncheck().run()
+    assert app.session_state["lumina.simulation"].system.value_of("Demanda_Captada") == 0
     assert not app.exception
-    assert app.slider(key=key).proto.max != original_maximum
-    assert app.slider(key=key).value == 500.25
-    app.slider(key=key).set_value(600.0).run()
-    assert app.number_input(key="pt_hidden_sync_number").value == 600.0
+
+
+def test_tier_price_calibration_updates_feedback_and_preserves_completed_month(app):
+    app.checkbox(key="device-tier-2").check().run()
+    _button(app, "Avançar").click().run()
+    before = app.session_state["lumina.simulation"].history[0]
+    tier = DEVICE_TIERS[1]
+    next(s for s in app.selectbox if s.label == "Parâmetro a configurar").select(tier.purchase_price).run()
+    next(n for n in app.number_input if n.label == "Valor (R$)").set_value(3250.0)
+    next(t for t in app.text_input if t.label == "Fonte e recorte (opcional)").set_value("Cotações de dezembro, São Paulo")
+    _button(app, "Salvar configuração").click().run()
+    simulation = app.session_state["lumina.simulation"]
+    assert simulation.history[0] == before
+    assert simulation.system.value_of(tier.purchase_price) == 3250.0
+    assert simulation.system.extras["calibration"][tier.purchase_price]["source"] == "Cotações de dezembro, São Paulo"
+    assert any("Valor e fonte salvos" in m.value for m in app.success)
 
 
 def test_ipca_reference_and_cycle_inflation_are_independent(app, monkeypatch):
@@ -106,6 +126,7 @@ def test_ipca_reference_and_cycle_inflation_are_independent(app, monkeypatch):
     assert any(m.label == "IPCA oficial · 09/2025" for m in app.metric)
     _button(app, "Usar IPCA").click().run()
     assert app.number_input(key="decision_Inflacao_number").value == pytest.approx(0.82)
+    assert any("IPCA de 09/2025 aplicado" in m.value for m in app.success)
     _button(app, "Avançar").click().run()
     simulation = app.session_state["lumina.simulation"]
     assert not app.exception
@@ -114,6 +135,25 @@ def test_ipca_reference_and_cycle_inflation_are_independent(app, monkeypatch):
     table = next(df.value for df in app.dataframe if "Reparos (Qt)" in df.value)
     assert table.iloc[1]["Receita bruta"] == pytest.approx(first.price * first.served_quantity)
     assert table.iloc[1]["Fluxo de caixa"] == pytest.approx(first.cash_flow)
+
+
+def test_ipca_failure_keeps_inflation_and_labels_previous_result(app, monkeypatch):
+    observation = {
+        "value": 0.0082, "reference": "2025-09-01", "retrieved_at": "2025-10-10",
+        "source": "https://api.bcb.gov.br/serie/433",
+    }
+    monkeypatch.setattr("backend.infrastructure.market_data.fetch_ipca", lambda: observation)
+    initial_inflation = app.number_input(key="decision_Inflacao_number").value
+    _button(app, "Consultar IPCA oficial").click().run()
+
+    def unavailable():
+        raise requests.Timeout()
+
+    monkeypatch.setattr("backend.infrastructure.market_data.fetch_ipca", unavailable)
+    _button(app, "Consultar IPCA oficial").click().run()
+    assert app.number_input(key="decision_Inflacao_number").value == initial_inflation
+    assert any("última consulta disponível" in warning.value for warning in app.warning)
+    assert any(m.label == "IPCA oficial · 09/2025" for m in app.metric)
 
 
 def test_locate_variable_connects_focus_to_diagram(app):

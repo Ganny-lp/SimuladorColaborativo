@@ -3,12 +3,10 @@ from dataclasses import dataclass
 
 # Mude APP_VERSION sempre que alterar equações/estado inicial: sessões abertas antes
 # do deploy (que ainda guardam o estado antigo) são recarregadas.
-APP_VERSION = "2026-11-24-cycle-feedback"
+APP_VERSION = "2026-12-02-equipment-tiers"
 
 PAGE_TITLE = "LUMINA · Simulador de Laços Causais · PUB USP"
 PRICE_VARIABLE = "Pt"
-PRICE_SYNC_KEY = "pt_hidden_sync"
-PRICE_RULER_KEY = "pt_ruler"
 
 # Fontes da marca (Open Sans = alternativa livre da USP ao Univers; Montserrat = wordmark).
 FONTS_URL = (

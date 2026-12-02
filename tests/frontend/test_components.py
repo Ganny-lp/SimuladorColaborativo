@@ -1,10 +1,9 @@
 import json
 import re
 
-from backend.application.dto import PriceScaleDTO, PriceStopDTO, VariableDTO
+from backend.application.dto import VariableDTO
 from frontend.assets.asset_template import AssetTemplate
 from frontend.components.cld_diagram import CldDiagram
-from frontend.components.price_slider import PriceGradient, PriceSlider
 from frontend.components.variables_table import VariablesTable
 from frontend.config import CloudCredentials
 
@@ -33,18 +32,6 @@ def test_diagram_html_has_no_unresolved_tokens_and_valid_payload():
 def test_diagram_without_credentials_uses_null():
     html = CldDiagram(CloudCredentials()).build_html({"nodes": {}, "links": []})
     assert "const JSONBIN_API_KEY = null;" in html and "const JSONBIN_BIN_ID  = null;" in html
-
-
-def test_price_gradient():
-    scale = PriceScaleDTO(0, 200, (PriceStopDTO(200, "#b", "b"), PriceStopDTO(0, "#a", "a"), PriceStopDTO(100, "#m", "m")))
-    assert PriceGradient.css(scale) == "linear-gradient(to right, #a 0.00%, #m 50.00%, #b 100.00%)"
-
-
-def test_price_ruler_html_is_fully_rendered():
-    scale = PriceScaleDTO(0, 300, (PriceStopDTO(0, "#e06060", "x"), PriceStopDTO(300, "#52c97a", "y")))
-    html = PriceSlider("pt_hidden_sync", "pt_ruler")._ruler_html(scale)
-    assert not re.search(r"__[A-Z_]+__", html)
-    assert "pt_hidden_sync" in html
 
 
 def test_variables_table_filters_and_truncates():
