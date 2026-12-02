@@ -1,11 +1,12 @@
 """Constraints for editable decisions; arbitrary custom inputs may be signed."""
 import math
+from backend.domain.device_tiers import DEVICE_TIERS, PURCHASE_PRICE_NAMES, TIER_COUNT
 from backend.domain.entities.node import Node, NodeCategory
 from backend.domain.exceptions import InvalidModelError
 
 FRACTIONS = {'Carga_Tributaria','Margem_Alvo','Taxa_Reinvestimento','Alfa','Inovacao_Fabricantes'}
-INTEGERS = {'Numero_Tecnicos','Nc','Prazo','Estoque_Alvo','Estoque_Inicial','Base_Instalada_Inicial'}
-POSITIVE = {'Prazo','Preco_Equipamento_Novo','Complexidade_Reparo','Base_Instalada_Inicial'}
+INTEGERS = {'Numero_Tecnicos','Nc','Prazo','Estoque_Alvo','Estoque_Inicial','Base_Instalada_Inicial', TIER_COUNT}
+POSITIVE = PURCHASE_PRICE_NAMES | {'Prazo','Complexidade_Reparo','Base_Instalada_Inicial'}
 
 def validate_input(node: Node, value: float) -> float:
     if node.category is not NodeCategory.INPUT or node.has_expression:
@@ -15,6 +16,8 @@ def validate_input(node: Node, value: float) -> float:
         raise InvalidModelError("Escolha sim ou não para abertura.")
     if not math.isfinite(value):
         raise InvalidModelError('Informe um número finito.')
+    if node.name == TIER_COUNT and not 0 <= value <= len(DEVICE_TIERS):
+        raise InvalidModelError(f'Informe de 0 a {len(DEVICE_TIERS)} faixas de equipamento.')
     if node.name in FRACTIONS and not 0 <= value <= 1:
         raise InvalidModelError('Informe uma fração entre 0 e 1.')
     if node.name in POSITIVE and value <= 0:

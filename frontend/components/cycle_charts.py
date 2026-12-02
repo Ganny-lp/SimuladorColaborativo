@@ -48,7 +48,7 @@ class CycleCharts:
     def _render_cycle_details(history: Sequence[CycleRecordDTO]) -> None:
         with st.expander("Reparos, receitas e fluxo de caixa por ciclo", expanded=True):
             st.caption(
-                "Receita bruta = preço praticado × reparos concluídos (Qt). "
+                "Receita bruta = preço médio praticado × reparos concluídos (Qt). "
                 "A receita líquida desconta os tributos. Compras e consumo de peças ajustam "
                 "o resultado líquido para chegar ao fluxo de caixa."
             )
@@ -68,13 +68,13 @@ class CycleCharts:
                         f"{currency(delta_revenue)} e os custos variaram {currency(delta_costs)}."
                         f"{volumes}"
                     )
-            money = ("Preço praticado", "Receita bruta", "Receita líquida", "Custos", "Resultado líquido", "Fluxo de caixa")
+            money = ("Preço médio praticado", "Receita bruta", "Receita líquida", "Custos", "Resultado líquido", "Fluxo de caixa")
             st.dataframe(
                 [
                     {
                         "Ciclo": r.cycle,
                         "Reparos (Qt)": r.served_quantity,
-                        "Preço praticado": r.price,
+                        "Preço médio praticado": r.price,
                         "Receita bruta": r.gross_revenue,
                         "Receita líquida": r.net_revenue,
                         "Custos": r.costs,

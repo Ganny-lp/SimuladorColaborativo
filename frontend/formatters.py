@@ -17,8 +17,8 @@ def thousands_currency(value: float) -> str:
     return f"R$ {_pt(value / 1000, 1)} mil"
 
 
-def currency(value: float) -> str:
-    return f"R$ {_pt(value, 0)}"
+def currency(value: float, decimals: int = 0) -> str:
+    return f"R$ {_pt(value, decimals)}"
 
 
 def integer(value: float) -> str:

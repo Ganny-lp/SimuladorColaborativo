@@ -125,7 +125,8 @@ class TestSnapshot:
         assert snapshot.kpis.served_quantity == pytest.approx(63.64832908654286)
         assert snapshot.variable("Pt").value == 150.0
         assert snapshot.variable("inexistente") is None
-        assert len(snapshot.variables) == 93
+        assert snapshot.variable("Faixas_Atendidas").value == 1
+        assert snapshot.variable("Preco_Percebido_Corporativo").value > 0
         assert len(snapshot.history) == 1
         assert set(snapshot.model_payload) >= {"nodes", "links", "schema_version"}
 

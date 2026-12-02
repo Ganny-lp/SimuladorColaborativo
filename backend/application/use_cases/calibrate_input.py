@@ -1,10 +1,14 @@
 import copy
 from datetime import date, datetime, timezone
 from backend.application.use_cases._base import require_simulation
+from backend.domain.device_tiers import PURCHASE_PRICE_NAMES
 from backend.domain.services.input_validation import validate_input
 from backend.domain.exceptions import InvalidModelError
 
-ALLOWED={"Inflacao","Nc","Carga_Tributaria","Alfa","Beta_1","Preco_Equipamento_Novo","Inovacao_Fabricantes","Influencia_Avaliacoes_Online"}
+ALLOWED = PURCHASE_PRICE_NAMES | {
+    "Inflacao", "Nc", "Carga_Tributaria", "Alfa", "Beta_1",
+    "Inovacao_Fabricantes", "Influencia_Avaliacoes_Online",
+}
 OFFICIAL_SERIES_METHOD = "Série oficial consultada"
 
 class CalibrateInputUseCase:
@@ -12,8 +16,6 @@ class CalibrateInputUseCase:
         self._store,self._publisher,self._engine=store,publisher,engine
     def execute(self,name,value,source,reference,method):
         simulation=require_simulation(self._store)
-        if simulation.cycle and (name, method) != ("Inflacao", OFFICIAL_SERIES_METHOD):
-            raise InvalidModelError("Reinicie antes de calibrar o cenário.")
         if name not in ALLOWED: raise InvalidModelError("Parâmetro fora da calibração.")
         if not isinstance(source,str) or len(source.strip())<8 or len(source)>2000:
             raise InvalidModelError("Informe a fonte verificável (URL ou documento e recorte).")

@@ -74,3 +74,35 @@ def test_stable_team_can_sustain_repairs_without_inflation(migrated_system, engi
         engine.advance_cycle(migrated_system)
     assert migrated_system.value_of("Qt") >= first_volume
     assert migrated_system.value_of("Resultado_Mensal") >= first_result
+
+
+def test_perceived_price_for_selected_tiers_drives_capture_and_repair_volume(migrated_system, engine):
+    from backend.domain.device_tiers import DEVICE_TIERS, TIER_COUNT
+
+    system = migrated_system
+    system.set_value("Inflacao", 0)
+    system.set_value(TIER_COUNT, 2)
+    system.set_value("Pt", 300)
+    engine.recompute_derived(system)
+
+    entry, intermediate, advanced, _ = DEVICE_TIERS
+    assert system.value_of(entry.perceived_price) == pytest.approx(.2)
+    assert system.value_of(intermediate.perceived_price) == pytest.approx(.1)
+    assert system.value_of("Preco_Percebido") == pytest.approx(.15)
+    expected_share = (1 / 1.4 + 1 / 1.2) / (2 * (1 + system.value_of("Nc")))
+    assert system.value_of("St") == pytest.approx(expected_share)
+
+    before = system.value_of("Demanda_Captada")
+    repairs = system.value_of("Qt")
+    system.set_value(advanced.purchase_price, 1)
+    engine.recompute_derived(system)
+    assert system.value_of("Demanda_Captada") == before
+
+    system.set_value("Pt", 3000)
+    engine.recompute_derived(system)
+    assert system.value_of("Demanda_Captada") < before
+    assert system.value_of("Qt") < repairs
+
+    system.set_value(TIER_COUNT, 0)
+    engine.recompute_derived(system)
+    assert system.value_of("Demanda_Captada") == 0

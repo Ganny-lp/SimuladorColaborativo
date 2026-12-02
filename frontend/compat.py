@@ -4,7 +4,7 @@ Camada de compatibilidade entre versões do Streamlit (únicos pontos que depend
 * ``STRETCH``: a partir do 1.50 ``use_container_width`` foi substituído por ``width="stretch"``.
 * ``render_html_frame``: ``components.html`` está depreciado (remoção anunciada para depois de
   2026-06-01) em favor de ``st.iframe``. Usa ``st.iframe`` quando existe e ``components.html``
-  em versões antigas. Os iframes acessam o DOM da página pai (régua, tema, altura).
+  em versões antigas. Os iframes acessam o DOM da página pai (tema, altura).
 * ``keyed_container``: ``st.container(key=...)`` gera a classe CSS ``st-key-<key>``; em versões
   que não aceitam ``key`` cai para um contêiner comum (só perde o estilo de cartão).
 """

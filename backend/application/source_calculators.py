@@ -5,6 +5,7 @@ import math
 import statistics
 import hashlib
 from datetime import date
+from backend.domain.device_tiers import PURCHASE_PRICE_NAMES
 
 TAX_SOURCE='https://normas.receita.fazenda.gov.br/sijut2consulta/link.action?idAto=92278'
 CNPJ_SOURCE='https://www.gov.br/receitafederal/dados/cnpj-metadados.pdf'
@@ -37,10 +38,10 @@ def estimate(name,content):
     rows=list(csv.DictReader(io.StringIO(content.decode('utf-8-sig'))))
     if not rows:raise ValueError('CSV sem observações.')
     try:
-        if name=='Preco_Equipamento_Novo':
+        if name in PURCHASE_PRICE_NAMES:
             if len({r['specification'] for r in rows})!=1:raise ValueError('Separe equipamentos com especificações distintas.')
-            value=statistics.median(positive(r['price_brl']) for r in rows)
-            method='Mediana de cotações comparáveis; inclui apenas equipamentos novos'
+            value=statistics.mean(positive(r['price_brl']) for r in rows)
+            method='Média de cotações comparáveis; inclui apenas equipamentos novos'
             if any(r['condition'].lower()!='new' for r in rows):raise ValueError('A amostra deve conter somente equipamentos novos (condition=new).')
         elif name=='Alfa':
             events=sum(number(r['failures']) for r in rows)
@@ -58,7 +59,7 @@ def estimate(name,content):
             if max(x)-min(x)<1e-6:raise ValueError('Sem variação de preços: Beta não é identificável.')
             value=sum(a*b for a,b in zip(x,y))/sum(a*a for a in x)
             if value<0:raise ValueError('Amostra incompatível com a sensibilidade não negativa do modelo.')
-            method='Mínimos quadrados sem intercepto: 1/(share*(1+Nc))-1 = Beta*(Pt/Pnovo); associação, não efeito causal'
+            method='Mínimos quadrados sem intercepto: 1/(share*(1+Nc))-1 = Beta*(Pt/Pnovo), com captação observada por faixa; associação, não efeito causal'
         elif name=='Influencia_Avaliacoes_Online':
             x=[];y=[]
             if len(rows)<3:raise ValueError('Coeficiente requer pelo menos 3 meses não saturados.')

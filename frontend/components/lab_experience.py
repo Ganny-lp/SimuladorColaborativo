@@ -3,10 +3,10 @@ from html import escape
 import csv
 import io
 import streamlit as st
+from backend.application.use_cases.calibrate_input import ALLOWED
 from frontend.compat import keyed_container
 from frontend.formatters import currency, decimal_number
 
-EVIDENCE_NAMES={'Inflacao','Nc','Carga_Tributaria','Alfa','Beta_1','Preco_Equipamento_Novo','Inovacao_Fabricantes','Influencia_Avaliacoes_Online'}
 HYPOTHESIS_PRESETS = (
     "Comparar a receita e os reparos concluídos após mudar o preço.",
     "Ver se aumentar a equipe reduz a fila de reparos.",
@@ -33,7 +33,7 @@ def current_hypothesis() -> str:
 
 def evidence_count(snapshot):
     records=snapshot.model_payload.get('calibration',{})
-    return sum(isinstance(records.get(v.name),dict) and records[v.name].get('value')==v.value for v in snapshot.variables if v.name in EVIDENCE_NAMES)
+    return sum(isinstance(records.get(v.name),dict) and records[v.name].get('value')==v.value for v in snapshot.variables if v.name in ALLOWED)
 
 
 def intro_html(snapshot):
@@ -43,7 +43,7 @@ def intro_html(snapshot):
             '<h1>Pequenas escolhas.<br>Novas perspectivas.</h1>'
             '<p>Explore como preço, equipe e investimento transformam a trajetória de uma assistência técnica.</p></div>'
             '<div class="lab-passport"><span>SEU EXPERIMENTO</span>'
-            f'<strong>{escape(stage)}</strong><p>{evidence_count(snapshot)} de 8 parâmetros com evidência vinculada</p>'
+            f'<strong>{escape(stage)}</strong><p>{evidence_count(snapshot)} de {sum(v.name in ALLOWED for v in snapshot.variables)} parâmetros com evidência vinculada</p>'
             '<small>Modelo didático · ciclos mensais</small></div></section>')
 
 
